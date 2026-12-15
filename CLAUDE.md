@@ -106,7 +106,11 @@ Test-only overrides: `GEMINI_BASE_URL`, `TELEGRAM_API_BASE` (point at local mock
 - Composer blocks phpmailer <7.4 and php-jwt <7 (security advisories). Keep the majors at ^7.
 - Telegram rejects `localhost` URLs in inline buttons: Telegram::send() moves such links into the message text.
 - **Never rotate APP_KEY** in production. Gmail app passwords are encrypted with it (AES-256-GCM).
-- "UID n:*" in IMAP always returns the newest message, so the scanner skips uid <= last_uid.
+- **Never use `whereUid("n:*")`**: webklex quotes it (`UID "n:*"`) and Gmail answers "BAD Could not parse command". The scanner searches
+  `SINCE (gmail.last_ok_scan_at - 1 day)` (first scan: connected_at - 2 days) and still skips uid <= last_uid and stored message ids.
+- **APP_URL / FRONTEND_URL must be real http(s) URLs.** On 2026-12-15 Render had APP_URL set to a Windows path to `.env` and no FRONTEND_URL,
+  so Telegram links were `C:\...\.env/api/followup/...` and `http://localhost:5173/...` (buttons rejected, links not clickable).
+  `Env::isWebUrl()` now validates; a bad APP_URL falls back to the request host. `/api/health` returns `config_warnings`.
 - The follow-up link is a GET that sends mail. The token is claimed atomically (used_at) before sending and released on failure.
 - Telegram linking in local dev: /api/telegram/status calls getUpdates only when no webhook is set.
   Bot commands locally need `bin/telegram-poll.php` running (getUpdates long poll, 25 s). Only ONE getUpdates consumer at a time: a

@@ -331,6 +331,8 @@ render.yaml              Render blueprint
 - **2026-12-15**: Frontend live on Vercel (https://frontend-red-eight-78.vercel.app). Checked in production: /api rewrite, security headers, register, Secure HttpOnly refresh cookie, refresh, logout.
 - **2026-12-15**: Deployed API: https://jobmail-tracker.onrender.com (vercel.json `/api` rewrite points there).
 - **2026-12-15**: First deploy prep: code on GitHub (public), `APP_KEY` in render.yaml is now entered by hand (must match the key the stored secrets were encrypted with).
+- **2026-12-15**: Fixed "IMAP error: BAD Could not parse command" (inbox scan now searches by date instead of a quoted UID range).
+  APP_URL / FRONTEND_URL are validated (a bad APP_URL falls back to the request host); `/api/health` lists `config_warnings`.
 - **2026-12-15**: Gmail SMTP tries port 465 (implicit TLS) first, then 587 (STARTTLS), 12 s timeout each, with a clear message when a network blocks both.
 - **2026-12-15**: Bot command menu (/pending, /stats, /help) is set automatically. New `backend/bin/telegram-poll.php` answers bot commands locally (long polling).
 - **2026-12-15**: Resume profile is much more detailed (projects with stack, metrics, links and relevance; experience with periods; education

@@ -65,15 +65,19 @@ final class InboxScanner
             $query = $folder->query()->leaveUnread()->setFetchOrder('desc')->limit(self::MAX_PER_SCAN);
 
             $lastUid = (int) ($gmail['last_uid'] ?? 0);
-            if ($lastUid > 0) {
-                $query->whereUid(($lastUid + 1) . ':*');
+            // Search by date, never by UID range: webklex quotes non-numeric values, so whereUid('n:*') becomes
+            // `UID "n:*"`, which Gmail rejects with "BAD Could not parse command". IMAP SINCE has day precision, so
+            // we look back one day before the last scan; the loop below skips every uid <= last_uid.
+            $lastOk = $gmail['last_ok_scan_at'] ?? ($user['last_scan_at'] ?? null); // only successful scans move this
+            if ($lastUid > 0 && $lastOk instanceof UTCDateTime) {
+                $from = Carbon::instance($lastOk->toDateTime())->subDay();
             } else {
                 // First scan: look back 2 days before Gmail was connected.
                 $from = ($gmail['connected_at'] ?? null) instanceof UTCDateTime
                     ? Carbon::instance($gmail['connected_at']->toDateTime())->subDays(2)
                     : Carbon::now()->subDays(2);
-                $query->whereSince($from);
             }
+            $query->whereSince($from);
             $messages = $query->get();
         } catch (\Throwable $e) {
             Db::col('users')->updateOne(['_id' => $user['_id']], ['$set' => [
@@ -94,7 +98,7 @@ final class InboxScanner
         foreach ($messages as $m) {
             $uid = (int) $m->getSequenceId();
             if ($uid <= $lastUid) {
-                continue; // "n:*" always returns the newest mail, even if already seen
+                continue; // already seen in an earlier scan
             }
             $maxUid = max($maxUid, $uid);
             $checked++;
@@ -127,6 +131,7 @@ final class InboxScanner
 
         Db::col('users')->updateOne(['_id' => $user['_id']], ['$set' => [
             'gmail.last_uid' => $maxUid,
+            'gmail.last_ok_scan_at' => Db::now(),
             'last_scan_at' => Db::now(),
             'last_scan_error' => null,
         ]]);

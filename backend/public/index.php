@@ -47,7 +47,8 @@ function draftResponse(array $d): array
 $r->add('GET', '/', fn() => ['name' => 'JobMail Tracker API', 'status' => 'ok']);
 $r->add('GET', '/api/health', function () {
     Db::col('users')->estimatedDocumentCount();
-    return ['status' => 'ok', 'db' => 'ok', 'telegram' => Telegram::enabled()];
+    $warnings = Env::urlWarnings();
+    return ['status' => 'ok', 'db' => 'ok', 'telegram' => Telegram::enabled()] + ($warnings ? ['config_warnings' => $warnings] : []);
 });
 $r->add('POST', '/api/auth/register', fn() => Auth::register(Http::input()));
 $r->add('POST', '/api/auth/login', fn() => Auth::login(Http::input()));
