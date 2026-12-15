@@ -32,6 +32,11 @@ this file and README.md in the same change. Add a line to the Changelog at the b
   Telegram one-tap follow-ups therefore have no attachment.
 - **Telegram connect UI**: `tg://resolve?domain=<bot>&start=<code>` button + Telegram Web link + QR (npm `qrcode`, data-URL `<img>`).
 
+## Deployed (2026-12-15)
+- Frontend: https://frontend-red-eight-78.vercel.app (Vercel, root `frontend`). API: https://jobmail-tracker.onrender.com (Render Docker,
+  created as a plain Web Service, NOT from the blueprint: Root Directory had to be set to `backend` by hand; env vars entered manually).
+- Once the Telegram webhook is registered, local `bin/telegram-poll.php` and local linking polls stop working (Telegram sends to Render).
+
 ## Layout
 ```
 backend/   PHP 8.3, no framework. public/index.php = front controller + ALL routes. src/ = App\ namespace (PSR-4)

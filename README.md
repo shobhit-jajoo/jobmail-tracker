@@ -1,5 +1,7 @@
 # JobMail Tracker
 
+**Live:** https://frontend-red-eight-78.vercel.app · API: https://jobmail-tracker.onrender.com/api/health
+
 Send job mails to recruiters from your own Gmail, let the app watch your inbox for their replies,
 and get a **Telegram** message for each recruiter mail. The message carries a **one-tap link that sends a follow-up mail**.
 
@@ -321,6 +323,7 @@ render.yaml              Render blueprint
 - Developer notes, decisions and gotchas are in [CLAUDE.md](CLAUDE.md).
 
 ## Changelog
+- **2026-12-15**: Frontend live on Vercel (https://frontend-red-eight-78.vercel.app). Checked in production: /api rewrite, security headers, register, Secure HttpOnly refresh cookie, refresh, logout.
 - **2026-12-15**: Deployed API: https://jobmail-tracker.onrender.com (vercel.json `/api` rewrite points there).
 - **2026-12-15**: First deploy prep: code on GitHub (public), `APP_KEY` in render.yaml is now entered by hand (must match the key the stored secrets were encrypted with).
 - **2026-12-15**: Gmail SMTP tries port 465 (implicit TLS) first, then 587 (STARTTLS), 12 s timeout each, with a clear message when a network blocks both.
