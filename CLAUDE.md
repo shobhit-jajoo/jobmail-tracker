@@ -160,4 +160,5 @@ Test-only overrides: `GEMINI_BASE_URL`, `TELEGRAM_API_BASE` (point at local mock
 - Errors: throw `HttpError(status, message)`; Router turns it into `{"error": ...}` JSON. Handlers return arrays (→ JSON).
 - Every query on user data must filter by `user_id` (multi-user isolation).
 - Frontend: plain CSS variables in index.css (paper/navy/amber theme, Instrument Serif + IBM Plex). No Tailwind.
-- Git: repo initialised, nothing committed yet. `.env`, `vendor/`, `node_modules/`, `dist/` are ignored.
+- Git: public repo https://github.com/shobhit-jajoo/jobmail-tracker, branch `main` (first push 2026-12-15). `.env`, `vendor/`,
+  `node_modules/`, `dist/` are ignored. Local dev and Render share ONE Atlas DB, so Render's APP_KEY must equal the local one (render.yaml: sync false).

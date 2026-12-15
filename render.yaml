@@ -15,8 +15,10 @@ services:
         value: jobmail
       - key: JWT_SECRET
         generateValue: true
+      # APP_KEY encrypts the saved Gmail App Passwords and Gemini keys. Paste the SAME value as in your local backend/.env
+      # when local and Render share one Atlas database, or the stored secrets can't be decrypted. Never change it later.
       - key: APP_KEY
-        generateValue: true
+        sync: false
       - key: CRON_KEY
         generateValue: true
       - key: TELEGRAM_WEBHOOK_SECRET
