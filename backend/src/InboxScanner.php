@@ -55,6 +55,8 @@ final class InboxScanner
         if (!$gmail || !$pass) {
             return ['checked' => 0, 'new' => 0, 'skipped' => 'Gmail not connected'];
         }
+        // Notifications that failed earlier (Telegram hiccup, rejected button) get another try first.
+        $retried = Notifier::retryPending($user);
 
         try {
             $client = self::client($gmail['address'], $pass);
@@ -128,7 +130,7 @@ final class InboxScanner
             'last_scan_at' => Db::now(),
             'last_scan_error' => null,
         ]]);
-        return ['checked' => $checked, 'new' => $new, 'filtered' => $filtered];
+        return ['checked' => $checked, 'new' => $new, 'filtered' => $filtered, 'renotified' => $retried];
     }
 
     /**
@@ -288,7 +290,9 @@ final class InboxScanner
         }
 
         $email = null;
-        if ($match['email_id']) {
+        if ($match['email_id'] && Notifier::isBounce($data)) {
+            $email = Db::col('emails')->findOne(['_id' => $match['email_id']]); // a bounce is not a reply: keep the status
+        } elseif ($match['email_id']) {
             Db::col('emails')->updateOne(['_id' => $match['email_id']], [
                 '$set' => ['status' => 'replied', 'last_reply_at' => $data['received_at']],
                 '$inc' => ['reply_count' => 1],

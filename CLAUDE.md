@@ -138,6 +138,10 @@ Test-only overrides: `GEMINI_BASE_URL`, `TELEGRAM_API_BASE` (point at local mock
   metrics [{value, context}], links, relevance}], education [{degree, institution, score, period}], achievements. clean() also maps
   the old keys (title/company, description, year, backend_relevance) and plain-string education.
 - The Claude Code safety check sometimes flags inline `node -e`/heredoc JS as a dangerous `rm`. Write test scripts to files instead.
+- Notifier::deliver() records notified / notify_error / notify_button_error / notify_attempts on each reply; retryPending() runs at the
+  start of InboxScanner::scan(). On 2026-12-15 the user's first live recruiter reply was detected but `notified: false`: the cause was
+  unknown because only error_log had it (Render logs). Check `notify_button_error` on that reply after the next scan.
+- Inbox scans only happen via /api/cron (cron-job.org) or "Check inbox now"; without the cron job nothing is detected automatically.
 - Telegram::send() takes a timeout; security alerts use 4 s so login never hangs on Telegram.
 - `/api/telegram/status` polls getUpdates, and Settings calls it every 3 s while linking. Each call counts as activity (touches the session).
 

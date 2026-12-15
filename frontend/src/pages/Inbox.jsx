@@ -5,7 +5,8 @@ import { useAuth } from '../auth';
 import { AiNote, Alert, Empty, FollowUpDialog } from '../components/ui';
 
 export default function Inbox() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
+  const [scanning, setScanning] = useState(false);
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'filtered' ? 'filtered' : 'main';
   const [items, setItems] = useState(null);
@@ -26,6 +27,24 @@ export default function Inbox() {
     api(`/api/inbox/${openId}`).then((d) => setOpen(d.reply)).catch((e) => setError(e.message));
   }, [openId]);
 
+  const scanNow = async () => {
+    setScanning(true);
+    setError('');
+    setNotice('');
+    try {
+      const r = await api('/api/scan', { method: 'POST' });
+      setUser(r.user);
+      if (r.error) throw new Error(r.error);
+      setNotice(r.new || r.filtered || r.renotified
+        ? `Found ${r.new} new recruiter mail(s)${r.filtered ? `, ${r.filtered} filtered by Gemini` : ''}${r.renotified ? `, re-sent ${r.renotified} Telegram notification(s)` : ''}.`
+        : `No new recruiter mail (checked ${r.checked}).`);
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+    setScanning(false);
+  };
+
   const select = (id) => setParams(tab === 'filtered' ? { tab, open: id } : { open: id });
   const restore = async (id) => {
     await api(`/api/inbox/${id}/restore`, { method: 'POST' });
@@ -40,12 +59,18 @@ export default function Inbox() {
           <p className="eyebrow">Detected automatically{user.ai.enabled ? ' · checked by Gemini' : ''}</p>
           <h1>Recruiter inbox</h1>
         </div>
+        <div className="row">
+        <button className="btn ghost" onClick={scanNow} disabled={scanning || !user.gmail.connected}
+          title={user.last_scan_at ? `Last checked ${timeAgo(user.last_scan_at)}` : 'Never checked'}>
+          {scanning ? 'Checking inbox…' : '↻ Check inbox now'}
+        </button>
         {(user.ai.connected || tab === 'filtered') && (
           <div className="chips">
             <button className={'chip' + (tab === 'main' ? ' on' : '')} onClick={() => setParams({})}>Recruiter mail</button>
             <button className={'chip' + (tab === 'filtered' ? ' on' : '')} onClick={() => setParams({ tab: 'filtered' })}>Filtered by Gemini</button>
           </div>
         )}
+        </div>
       </header>
       <Alert>{error}</Alert>
       <Alert kind="ok" onClose={() => setNotice('')}>{notice}</Alert>

@@ -30,10 +30,45 @@ final class Notifier
     }
 
     /** New recruiter mail detected. */
+    /** Delivery-failure notices ("Address not found") from Gmail's mailer-daemon and similar. */
+    public static function isBounce(array $mail): bool
+    {
+        return (bool) preg_match('/^(mailer-daemon|postmaster)@/i', (string) ($mail['from'] ?? ''));
+    }
+
+    /**
+     * Re-sends notifications that failed earlier (Telegram down, rejected button URL, ...). Called after every scan.
+     * At most 5 attempts per mail, only for mails from the last 3 days.
+     */
+    public static function retryPending(array $user): int
+    {
+        if (!self::chatId($user) || !Telegram::enabled()) {
+            return 0;
+        }
+        $sent = 0;
+        $pending = Db::col('replies')->find([
+            'user_id' => $user['_id'], 'notified' => false, 'ignored' => ['$ne' => true],
+            'notify_attempts' => ['$not' => ['$gte' => 5]],
+            'created_at' => ['$gte' => new \MongoDB\BSON\UTCDateTime((time() - 3 * 86400) * 1000)],
+        ], ['sort' => ['received_at' => 1], 'limit' => 10]);
+        foreach ($pending as $r) {
+            $email = !empty($r['email_id']) ? Db::col('emails')->findOne(['_id' => $r['email_id'], 'user_id' => $user['_id']]) : null;
+            self::newReply($user, $r, $email);
+            $sent += (int) (Db::col('replies')->findOne(['_id' => $r['_id']])['notified'] ?? false);
+        }
+        return $sent;
+    }
+
     public static function newReply(array $user, array $reply, ?array $email): void
     {
         $chat = self::chatId($user);
         if (!$chat || !Telegram::enabled()) {
+            return;
+        }
+        if (self::isBounce($reply)) {
+            $t = "⚠️ <b>Your mail bounced</b>\n" . ($email ? 'To: <b>' . Http::e($email['to']) . '</b> · ' . Http::e($email['subject']) . "\n" : '')
+                . "\n<i>" . Http::e(mb_substr($reply['snippet'] ?? '', 0, 400)) . "</i>\n\nCheck the address and send it again.";
+            self::deliver($chat, $reply, $t, []);
             return;
         }
         $ai = !empty($reply['ai']['category']) ? $reply['ai'] : null;
@@ -79,11 +114,34 @@ final class Notifier
 
         $buttons = [[['↩️ Send this follow-up', FollowUp::link($user, $reply['email_id'] ?? null, $reply['_id'], $d['body'])]]];
         $buttons[] = [['✏️ Edit in dashboard', Env::frontendUrl() . ($email ? '/emails/' . $email['_id'] : '/inbox?open=' . $reply['_id'])]];
-        $res = Telegram::send($chat, $t, $buttons);
-        if (!empty($res['ok'])) {
-            Db::col('replies')->updateOne(['_id' => $reply['_id']], ['$set' => ['notified' => true]]);
-        } else {
-            error_log('Telegram send failed: ' . ($res['description'] ?? ''));
+        self::deliver($chat, $reply, $t, $buttons);
+    }
+
+    /**
+     * Sends, and records the outcome on the reply (notified / notify_error / notify_attempts).
+     * If Telegram rejects the message with buttons (e.g. a button URL it doesn't accept), it is sent again
+     * as plain text with the links written out, so the user still gets it.
+     */
+    private static function deliver(int $chat, array $reply, string $text, array $buttons): void
+    {
+        $res = Telegram::send($chat, $text, $buttons);
+        $buttonError = null;
+        if (empty($res['ok']) && $buttons) {
+            $buttonError = mb_substr((string) ($res['description'] ?? 'unknown error'), 0, 300);
+            $plain = $text . "\n";
+            foreach ($buttons as $row) {
+                foreach ($row as [$label, $url]) {
+                    $plain .= "\n" . Http::e($label) . ': ' . Http::e($url);
+                }
+            }
+            $res = Telegram::send($chat, $plain);
+        }
+        $ok = !empty($res['ok']);
+        $set = ['notified' => $ok, 'notify_error' => $ok ? null : mb_substr((string) ($res['description'] ?? 'unknown error'), 0, 300),
+            'notify_button_error' => $buttonError]; // why the version with buttons was rejected (if it was)
+        Db::col('replies')->updateOne(['_id' => $reply['_id']], ['$set' => $set, '$inc' => ['notify_attempts' => 1]]);
+        if (!$ok) {
+            error_log('Telegram send failed: ' . $set['notify_error']);
         }
     }
 

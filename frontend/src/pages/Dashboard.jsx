@@ -22,7 +22,7 @@ export default function Dashboard() {
       const r = await api('/api/scan', { method: 'POST' });
       setUser(r.user);
       if (r.error) throw new Error(r.error);
-      setScan({ busy: false, msg: `Checked ${r.checked} new mail(s) — ${r.new} from recruiters${r.filtered ? `, ${r.filtered} filtered out by Gemini` : ''}${r.reminders ? `, ${r.reminders} reminder(s) sent` : ''}.`, err: '' });
+      setScan({ busy: false, msg: `Checked ${r.checked} new mail(s) — ${r.new} from recruiters${r.filtered ? `, ${r.filtered} filtered out by Gemini` : ''}${r.reminders ? `, ${r.reminders} reminder(s) sent` : ''}${r.renotified ? `, ${r.renotified} Telegram notification(s) re-sent` : ''}.`, err: '' });
       load();
     } catch (e) {
       setScan({ busy: false, msg: '', err: e.message });

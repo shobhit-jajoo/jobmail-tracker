@@ -42,6 +42,10 @@ summarises recruiter mail and writes the follow-up from the whole conversation.
    - it contains a keyword (interview, hiring, offer, shortlisted, …), and the sender isn't a no-reply address.
 6. **Telegram notification**: sender, company, role, subject, time and a preview, plus a **↩️ Send follow-up mail** button.
    Clicking it opens `/api/followup/<one-time-token>`, which sends a follow-up **in the same Gmail thread** and shows a confirmation page.
+   If Telegram rejects the message (for example a button URL it doesn't accept), it is resent as plain text with the links written out.
+   Failed notifications are retried at the start of every scan (up to 5 times, for 3 days), and the error is stored on the mail
+   (`notify_error`, `notify_button_error`). **Bounces** (mailer-daemon "address not found") are sent as *⚠️ Your mail bounced* and don't mark the mail as replied.
+   **↻ Check inbox now** is on the Dashboard and the Recruiter inbox page. Automatic checks need the cron job (section 3.4).
 7. **No reply after N days** (default 3): Telegram sends a reminder with the same one-tap follow-up link.
 8. Bot commands: `/pending` lists mails waiting for a reply, each with a follow-up link. `/stats` shows your numbers. `/help` explains the bot.
    They appear in Telegram's **/** menu. The app sets the menu automatically (`setMyCommands`) when the webhook is registered, when someone creates a
@@ -323,6 +327,7 @@ render.yaml              Render blueprint
 - Developer notes, decisions and gotchas are in [CLAUDE.md](CLAUDE.md).
 
 ## Changelog
+- **2026-12-15**: Telegram notifications are reliable: plain-text fallback when buttons are rejected, retry of failed ones at every scan, error stored on the mail. Bounces get their own message and don't count as replies. *Check inbox now* also on the Recruiter inbox page.
 - **2026-12-15**: Frontend live on Vercel (https://frontend-red-eight-78.vercel.app). Checked in production: /api rewrite, security headers, register, Secure HttpOnly refresh cookie, refresh, logout.
 - **2026-12-15**: Deployed API: https://jobmail-tracker.onrender.com (vercel.json `/api` rewrite points there).
 - **2026-12-15**: First deploy prep: code on GitHub (public), `APP_KEY` in render.yaml is now entered by hand (must match the key the stored secrets were encrypted with).
